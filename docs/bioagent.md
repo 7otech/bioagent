@@ -819,11 +819,149 @@ docs/0023abe5-0b03-4521-acca-d64f9ebceae3.png
 数据管理，没有数据文件预览功能
 后台管理，数据集加载很慢，需要优化，增加索引等
 更新claude.md
+普通会话和项目会话，右侧数据，没有选择任何会话，biouser3看到了所有数据，请修复
 重构系统公共数据集，将数据导入到数据表以加快访问速度
 1.主机BIOAGENT_LIBRARY_HOST_PATH目录结构进行了更新，原来的文件放入了public目录，public为所有用户的公共数据集目录，biouser5目录为用户biouser5的公共数据集目录，第一级目录public, biouser5在datasets表中新建“public公共数据集”和“biouser5公共数据集”，将public, biouser5下的文件分别导入到各自公共数据集中，保留目录结构
 2.重构现有公共数据集的代码，直接从datasets表中读取数据，而不是从文件系统中读取，提高访问速度，注意改为逐级浏览数据集，可以直接选择目录，导入可以使用目录路径也可以使用文件全路径，看哪一种方法更适合
 3.编写导入脚本方便后续同步数据
 4.admin角色增加公共数据集管理，可以查看、预览数据，同数据管理功能，增加一个“同步数据按钮”，重新导入数据，可以批量删除数据后导入或逐行比对数据更新，看哪一种方法更适合
+# admin角色没有看到公共数据集管理
+导入公共数据集，目录前面的多选框不能点击，改为可点击，点击后可以选中目录，根据是否目录判断导入目录还是文件
+用户要求优化左侧导航图标
+删除live2d，改为科研小助手，可配置live2d或科研小助手
+项目首页，优化div class="hero-acts"中的图标
+https://bioagent-new.7otech.com/中的biobench无法访问，应该使用https://biobench.7otech.com/
+小助手弹窗，点击其它区域任意位置可关闭
+普通会话和项目会话，思考过程记录将tool调用改为中文描述，比如run_shell改为正在执行脚本，涉及本项目的内容尤其是代码内容，记录思考过程时尽量使用中文描述
+数据管理，admin用户看不到public公共数据集等
+会话sess-1788843010213-g2m9w6，聊天界面最底部有一个work-log一直存在什么情况？
+[{"ts":"2026-11-23T15:58:30.159245+00:00","type":"route","summary":"意图路由：mode_ask（conversational，置信度 1.0）"},{"ts":"2026-11-23T15:58:37.838120+00:00","type":"guard","summary":"注意：本轮回复未调用任何工具/技能/pipeline（纯文本作答）"}]
+重构message_work_logs
+1.将entries字段中json数据改为存储到message_work_logs表中，也就是一个message_id对应多个记录，新增字段ts, type, summary，tool，result等字段，记录每个思考过程执行工具，参数，返回结果等，如果产出了文件，记录文件信息、文件路径等
+2.新增message_id等索引
+3.是否存在500条log的限制？如果存在则删除该限制
+会话sess-1788843010213-g2m9w6
+思考过程包含模型思考的json详情，但是后台管理看不到，什么情况？
+普通会话和项目会话，输入@引用文件时，应该使用目录浏览，而不是列出所有文件，太慢了，用户可以选择目录或文件
+重构本地参考库，将数据导入到数据表以加快访问速度，参考系统公共数据集的重构
+1.BIOAGENT_REFERENCE_HOST_PATH目录结构进行了更新，原来的文件放入了public目录，public为所有用户的公共参考库目录，第一级目录public在datasets表中新建“public公共参考库”，将public下的文件分别导入到“public公共参考库”中，保留目录结构
+2.重构现有本地参考库的代码，直接从datasets表中读取数据，而不是从文件系统中读取，提高访问速度，注意改为逐级浏览数据集，可以直接选择目录
+3.编写导入脚本方便后续同步数据
+4.admin角色增加公共参考库管理，可以查看、预览数据，同数据管理功能，增加一个“同步数据按钮”，重新导入数据，可以批量删除数据后导入或逐行比对数据更新，看哪一种方法更适合
+.env中更新了BIOAGENT_REFERENCE_HOST_PATH=/Users/gliu/Desktop/本地参考库
+为什么数据表中是“gmt公共参考库”和“mouse公共参考库”，应该是“public公共参考库”
+普通会话和项目会话，输入@引用文件时，其中公共数据集，里面的目录点击后，没有进入目录
+普通会话和项目会话，输入@引用文件时，其中项目数据集，只有点到数据集的字上才可以，应该是点击行就可以
+项目会话，输入@引用文件时，其中项目数据集API请求时没有传递任何参数，应该传递项目ID，只取项目数据，同时应该包含用户公共数据集
+https://bioagent-new.7otech.com/api/v1/datasets?limit=500
+对于普通会话，应该传递用户ID，取用户公共数据集
+1.普通会话和项目会话，输入@引用文件时，其中项目数据集，页面上有"{{ projectId ? '数据集' : '用户公共数据集' }}"，什么情况？
+2.之前获取会话文件很快，修改怎么变慢了？是否有改动？
+重构llm_models表
+1.新增llm_provider表，记录模型提供方，字段包含：id,name,api_key,base_url,sort,description等字段，新增更新模型列表按钮，从接口/v1/models中获取模型列表，更新到llm_models表中，根据model判断新增还是更新，更新时不需要修改enabled等字段
+2.修改llm_models表，新增provider_id字段，记录模型提供方ID，表中的api_key,base_url等字段可以保留，更新模型列表时自动将llm_provider表中的数据冗余到llm_models表，这样可以保留目前的缓存设计
+openai更新模型列表报错
+提供方接口返回 404：（BAD_REQUEST） [请求ID: 85e48668-9a28-4264-88dd-2880070abd4c]
+如果base_url中含有v1，则直接拼接/models，完整路径https://api.openai.com/v1/models
+后台管理，llm_models使用provider_id排序
+后台管理，健康检查失败，timeout of 30000ms exceeded
+普通会话，admin使用切换用户后，创建普通会话时绑定到切换的用户，全部用户和本人则绑定到登录用户
+会话sess-1788843010213-g2m9w6
+会话属于项目0f1811eb-90d4-450f-9e92-917f40334732，该项目属于viewer用户
+但是会话sess-1788843010213-g2m9w6属于admin，会导致不一致问题，会话sess-1788843010213-g2m9w6应该属于项目0f1811eb-90d4-450f-9e92-917f40334732，同时属于viewer
+项目会话，admin使用切换用户后，创建项目会话时绑定到切换的用户，全部用户和本人则绑定到登录用户
+llm_provider表增加api_keys字段，记录模型提供方的api_key，多个api_key用逗号隔开
+1.更新模型请求记录到请求日志
+2.当模型调用报错时，查看llm_provider表的api_keys是否存在多个key，如果存在则使用当前key的下一个key，如果当前key为最后一个则使用第一个key，循环所有key后，还是报错，则停止请求，每一次请求都记录到请求日志，当其中一个key成功时，将key更新到llm_provider，llm_models表中的api_key字段
+3.提供后台管理，api_keys应使用动态增加输入框的方式方便用户输入，保存时，将api_keys转换为逗号隔开的字符串
+新增几个测试用户，角色为biouser
+用户反馈
+普通会话和项目会话，AI思考中时，会出现上次的思考过程
+聊天内容底部显示“查看详情·思考过程924条(点击展开全部内容)”
+会话sess-1796287095548-m1c7v0
+BioAgentOS_产品使用说明与方案说明_完整版.docx
+BioAgentOS_产品使用说明与方案说明_完整版.pdf
+BioAgentOS_平台汇报PPT_完整版.pptx
+https://bioagent-new.7otech.com/projects/f995a809-6ec7-46fd-bebf-f0218797083a/users/a8f6967f-206c-4b86-9356-892fb1d9bde0/projects/f995a809-6ec7-46fd-bebf-f0218797083a/sessions/sess-1796287095548-m1c7v0/processes/deliverables/BioAgentOS_%E5%B9%B3%E5%8F%B0%E6%B1%87%E6%8A%A5PPT_%E5%AE%8C%E6%95%B4%E7%89%88.pptx
+聊天中的文件点击后进入了首页，什么情况？
+会话sess-1796287095548-m1c7v0
+Error: Error code: 429 - {'error': {'code': '1316', 'message': '已达到5小时使用上限。主账号余额不足，无法使用超额按量付费。您的限额将在 2026-12-03 21:21:29 重置。'}}
+glm的api_keys配了多个，并没有轮换key，出现类似limit这样报错，应该进行轮换key而不是重试
+llm_request_logs表，新增用户ID,项目ID，会话ID；没有看到请求的完整url，只有base_url，没有看到v1/models的请求
+用户反馈
+极限测试下尤其是调用生信工具类的问题比较多
+如何优化给个方案
+p0-p4依次实现
+llm_request_logs表，没有看到响应体的完整json
+普通会话和项目会话，右侧面板流水线点击无法查看
+普通会话和项目会话，右侧面板流水线应该支持可视化浏览
+普通会话和项目会话，右侧面板流水线节点无法点击查看
+流水线中的节点是不是应该叫工具包或算法包，而不是技能
+普通会话和项目会话，思考过程中记录的有些是工具包或算法包，而不是技能
+普通会话和项目会话，右侧面板产物增加根据文件名查询功能
+会话文件增加文件名索引
+项目首页在div class="subpanel"中增加button新项目，参考button class="sp-newchat"
+项目首页，项目会话删除div class="sp-hd"中的新建
+项目首页删除div class="sp-hd"中的新建
+运行记录中的筛选功能没有接入
+http://localhost:5190/my-skills删除div class="sp-hd"中的安装
+知识库在div class="subpanel"中增加button新建，参考button class="sp-newchat"
+知识库删除div class="sp-hd"中的新建
+知识库“生信工具规范”有些没有向量化，将文档向量化
+重构后的系统技能和用户技能是放入一个表还是保持目前的两个表，有什么建议？
+从另一个系统重构过来时，将工具包算法包定义为了技能，已重构为系统技能，规划上系统技能和用户技能都是agent skill，只不过一个是系统维护安装所有人可见，一个是用户自己维护安装仅自己可见，参考hermes agent等开源项目，系统技能和用户技能使用两个表是否合适
+按照上面的实施，只是系统技能的owner为system，而不是null，并且增加领域字段
+1.http://localhost:5190/my-skills，将页面上的用户技能改为技能，根据领域筛选
+2.普通会话和项目会话，输入/使用技能时，调整系统技能和用户技能为技能，根据领域筛选
+http://localhost:5190/my-skills，技能tab，列表增加领域显示，将列表改为类似知识库的页面结构，可以在右侧预览文件
+左侧导航菜单仍然显示用户技能
+https://bioagent-new.7otech.com/api/v1/user-skills/ea6466a7-5bd8-43d5-9cdf-03eeb4ced0d6/files
+技能文件一直显示加载中
+1.补全技能表的skill_md_object字段，新增字段skill_md，将SKILL.md的内容冗余到数据库，并根据skill.md的内容更新description、when_to_use和domain字段，方便大模型获取和使用skill，大模型应根据技能决定是否使用该技能。
+2.nature-writing-studio的skill_url为https://github.com/mumdark/nature-writing-studio
+1.nature-writing-studio和vivid-illustration-skill的when_to_use和domain字段仍然为空
+2.https://bioagent-new.7otech.com/my-skills，div class="usk-list"中的描述没有必要完全显示出来
+nature-writing-studio和vivid-illustration-skill的文件大小全部显示0B
+系统所谓的专家就是agent，而技能就是agent skill，参考主流的系统比如hermes的设计，harness的设计，目前系统还有哪些需要优化的？
+开始实施
+http://localhost:5191/tables/chat_sessions，访问慢，请优化
+更新claude.md
+重构专家
+1.专家也可以使用类似技能方式安装，比如从github安装，安装时系统应判断安装为专家还是技能
+2.增加专家文件，参考系统技能文件，专家文件示例参考../doubao-workbuddy-qwenwork-skills/workbuddy/experts/a-share-analysis
+3.目前专家表中数据应该统一到专家团，保留一条记录“生物分析专家团”，为系统默认专家团，专家团示例参考../doubao-workbuddy-qwenwork-skills/workbuddy/experts/a-share-analysis
+4.普通会话和项目会话，在div class="toolrow"中增加+按钮，点击后弹窗子菜单添加文件、引用会话中文件、专家、技能、连接器，其中专家菜单点击后可以选择专家，选择专家后将专家名称显示在div class="toolrow"中，并在前面增加x按钮可以删除专家，会话详情选择专家可以删除
+5.技能表中的专家id字段目前没有用了，可以隐藏，交由专家文件由第三方自行管理
+6.minio存储说明，用户专家存储路径为/users/{user_id}/experts/{expert_name}，系统专家存储路径为/experts/{expert_name}
+https://bioagent-new.7otech.com/my-skills，左侧subpanel中内容点击无反应
+https://bioagent-new.7otech.com/my-skills，左侧subpanel改为tab切换专家、技能、连接器
+普通会话和项目会话，会话详情删除专家选项
+会话sess-expert-1797170830
+数据表存在专家id，应将专家名称显示在div class="toolrow"中
+普通会话和项目会话，在div class="toolrow"中+按钮，点击后被聊天内容遮挡了，子菜单点击后改为在右侧显示二级菜单
+普通会话和项目会话，div class="task-card"，思考结束后应该隐藏，同时点击其中的按钮看不到运行记录，思考中运行失败，应该提示用户重试中
+普通会话和项目会话，用户发送信息，AI思考中时应该滚动到底部，目前看不到用户刚发送内容，需要手动滚动
+会话sess-logtest-1796366526
+llm_request_logs
+glm
+Error: Error code: 400 - {'error': {'code': '1261', 'message': 'Prompt exceeds max length'}}
+会话sess-1795449507971-237zeu
+Error: Error code: 400 - {'error': {'message': 'total message size 20971280 exceeds limit 16777216', 'type': 'invalid_request_error'}}
+会话sess-expert-1797170830
+输入文件缺失——后端找不到 `library://` 路径。检查实际文件存在性与内容完整性
+会话sess-1795449507971-237zeu
+运行记录点击后应该在右侧面板显示运行记录
+会话sess-1795449507971-237zeu
+会话内容运行记录链接https://bioagent-new.7otech.com/experiments不是正确的链接，应尽量在右侧面板显示运行记录
+开发一套专家、技能、连接器的应用市场，独立部署
+同样包含接口、前端、开发者后台、管理后台，开发者可以自行上传专家、技能、连接器，开发者需要注册登录，详情页可以点击安装、分享
+专家表主要字段：名称、描述、tags、domain、版本、使用量、开发者ID、开发者姓名、示例提示词（多个）、安装链接、类型（1-专家、2-专家团）、价格、状态（1-正常、10-停用）
+开发者表主要字段：登录名（唯一）、昵称、姓名、密码、简介、邮箱、官网、手机号、注册时间、最后登录时间、状态（1-正常、10-停用）
+技能表主要字段：名称、描述、tags、domain、版本、使用量、开发者ID、开发者姓名、示例提示词（多个）、安装链接、价格、状态（1-正常、10-停用）
+连接器表主要字段：名称、描述、示例提示词（多个）、配置json、状态（1-正常、10-停用）
+其它所有表主要字段：ID、创建时间、更新时间
+本项目bioagent专家表新增类型字段（1-专家、2-专家团）
+将market更名为biomarket
 ssh -i /app/data/identity_file/studio_bridge gliu@host.docker.internal
 测试GPU是否可用
 免密登录为什么被拒？
